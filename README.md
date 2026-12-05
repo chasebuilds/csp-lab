@@ -263,6 +263,10 @@ python -m pytest -q
 Tests write only to pytest's `tmp_path`. CI runs ruff and pytest on Ubuntu and Windows with
 Python 3.11 and 3.14.
 
+## Related projects
+
+- [nginx-lint](https://github.com/chasebuilds/nginx-lint): offline nginx config auditor with SARIF output
+
 ## License
 
 MIT, see `LICENSE`.
