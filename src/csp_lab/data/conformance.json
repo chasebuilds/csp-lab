@@ -1,0 +1,753 @@
+{
+ "_comment": "Hand-written evaluator cases. Each 'spec' names the CSP3 algorithm or example it comes from. Hosts are example.com/example.net/example.org stand-ins.",
+ "cases": [
+  {
+   "id": "multi-connect-blocked",
+   "policy": "default-src 'self' http://example.com http://example.net; connect-src 'none', connect-src http://example.com/; script-src http://example.com/",
+   "self": "http://example.org",
+   "request": {
+    "kind": "fetch",
+    "url": "http://example.com/"
+   },
+   "expect": "blocked",
+   "spec": "The effect of multiple policies (example)"
+  },
+  {
+   "id": "multi-script-both-allow",
+   "policy": "default-src 'self' http://example.com http://example.net; connect-src 'none', connect-src http://example.com/; script-src http://example.com/",
+   "self": "http://example.org",
+   "request": {
+    "kind": "script",
+    "url": "http://example.com/app.js"
+   },
+   "expect": "allowed",
+   "spec": "The effect of multiple policies (example)"
+  },
+  {
+   "id": "multi-script-one-blocks",
+   "policy": "default-src 'self' http://example.com http://example.net; connect-src 'none', connect-src http://example.com/; script-src http://example.com/",
+   "self": "http://example.org",
+   "request": {
+    "kind": "script",
+    "url": "http://example.net/app.js"
+   },
+   "expect": "blocked",
+   "spec": "The effect of multiple policies (example)"
+  },
+  {
+   "id": "inline-allow-all",
+   "policy": "script-src 'unsafe-inline' http://a.example.com http://b.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script"
+   },
+   "expect": "allowed",
+   "spec": "Does a source list allow all inline behavior (example 1)"
+  },
+  {
+   "id": "inline-hash-nonce-no-unsafe",
+   "policy": "script-src 'sha512-321cba' 'nonce-abc'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script"
+   },
+   "expect": "blocked",
+   "spec": "Does a source list allow all inline behavior (example 2)"
+  },
+  {
+   "id": "inline-nonce-cancels-unsafe-inline",
+   "policy": "script-src http://example.com 'unsafe-inline' 'nonce-abc'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script"
+   },
+   "expect": "blocked",
+   "spec": "Does a source list allow all inline behavior (example 2)"
+  },
+  {
+   "id": "inline-nonce-match",
+   "policy": "script-src http://example.com 'unsafe-inline' 'nonce-abc'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script",
+    "nonce": "abc"
+   },
+   "expect": "allowed",
+   "spec": "Does element match source list (nonce)"
+  },
+  {
+   "id": "inline-strict-dynamic-cancels-script",
+   "policy": "script-src 'unsafe-inline' 'strict-dynamic'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script"
+   },
+   "expect": "blocked",
+   "spec": "Does a source list allow all inline behavior (example 3)"
+  },
+  {
+   "id": "inline-strict-dynamic-style-ok",
+   "policy": "style-src 'unsafe-inline' 'strict-dynamic'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-style"
+   },
+   "expect": "allowed",
+   "spec": "Does a source list allow all inline behavior (example 3, style)"
+  },
+  {
+   "id": "inline-hash-match",
+   "policy": "script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script",
+    "source": "alert(1)"
+   },
+   "expect": "allowed",
+   "spec": "Does element match source list (hash)"
+  },
+  {
+   "id": "inline-hash-base64url",
+   "policy": "script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF-pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "inline-script",
+    "source": "alert(1)"
+   },
+   "expect": "allowed",
+   "spec": "Does element match source list (base64url normalization)"
+  },
+  {
+   "id": "attr-hash-needs-unsafe-hashes",
+   "policy": "script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script-attr",
+    "source": "alert(1)"
+   },
+   "expect": "blocked",
+   "spec": "Does element match source list ('unsafe-hashes')"
+  },
+  {
+   "id": "attr-hash-with-unsafe-hashes",
+   "policy": "script-src 'unsafe-hashes' 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script-attr",
+    "source": "alert(1)"
+   },
+   "expect": "allowed",
+   "spec": "Does element match source list ('unsafe-hashes')"
+  },
+  {
+   "id": "attr-nonce-does-not-apply",
+   "policy": "script-src 'nonce-abc'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script-attr",
+    "nonce": "abc",
+    "source": "alert(1)"
+   },
+   "expect": "blocked",
+   "spec": "Nonces apply only to inline script and style elements"
+  },
+  {
+   "id": "script-src-attr-overrides",
+   "policy": "script-src 'self'; script-src-attr 'unsafe-inline'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script-attr",
+    "source": "go()"
+   },
+   "expect": "allowed",
+   "spec": "script-src-attr fallback list"
+  },
+  {
+   "id": "path-prefix-trailing-slash",
+   "policy": "script-src https://cdn.example.com/subdirectory/",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/subdirectory/file"
+   },
+   "expect": "allowed",
+   "spec": "path-part matching (example)"
+  },
+  {
+   "id": "path-prefix-outside",
+   "policy": "script-src https://cdn.example.com/subdirectory/",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/other/file"
+   },
+   "expect": "blocked",
+   "spec": "path-part matching"
+  },
+  {
+   "id": "path-exact-no-slash",
+   "policy": "script-src https://cdn.example.com/js/app.js",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/js/app.js"
+   },
+   "expect": "allowed",
+   "spec": "path-part matching (exact)"
+  },
+  {
+   "id": "path-exact-rejects-child",
+   "policy": "script-src https://cdn.example.com/js",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/js/app.js"
+   },
+   "expect": "blocked",
+   "spec": "path-part matching (no trailing slash means exact)"
+  },
+  {
+   "id": "path-ignored-after-redirect",
+   "policy": "script-src https://cdn.example.com/js/",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/other/app.js",
+    "redirect_count": 1
+   },
+   "expect": "allowed",
+   "spec": "Does url match expression (redirect count)"
+  },
+  {
+   "id": "scheme-http-upgrades",
+   "policy": "script-src http:",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://x.example.net/a.js"
+   },
+   "expect": "allowed",
+   "spec": "scheme-part matching (http matches https)"
+  },
+  {
+   "id": "scheme-https-no-downgrade",
+   "policy": "script-src https:",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "http://example.com/"
+   },
+   "expect": "blocked",
+   "spec": "scheme-part matching (asymmetric note)"
+  },
+  {
+   "id": "host-https-no-downgrade",
+   "policy": "script-src https://example.com/",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "http://example.com/"
+   },
+   "expect": "blocked",
+   "spec": "scheme-part matching (asymmetric note)"
+  },
+  {
+   "id": "ws-matches-wss",
+   "policy": "connect-src ws:",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "fetch",
+    "url": "wss://live.example.com/socket"
+   },
+   "expect": "allowed",
+   "spec": "scheme-part matching (ws matches wss)"
+  },
+  {
+   "id": "port-80-upgrade-443",
+   "policy": "script-src http://example.com:80",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "port-part matching (normative algorithm). Note: the informative 'Changes from Level 2' item 3 says this should match; the algorithm text read for this project does not. csp-lab follows the algorithm."
+  },
+  {
+   "id": "port-mismatch",
+   "policy": "img-src https://img.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://img.example.com:8443/a.png"
+   },
+   "expect": "blocked",
+   "spec": "port-part matching"
+  },
+  {
+   "id": "port-star",
+   "policy": "img-src https://img.example.com:*",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://img.example.com:8443/a.png"
+   },
+   "expect": "allowed",
+   "spec": "port-part matching ('*')"
+  },
+  {
+   "id": "wildcard-subdomain",
+   "policy": "img-src *.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://www.example.com/a.png"
+   },
+   "expect": "allowed",
+   "spec": "host-part matching"
+  },
+  {
+   "id": "wildcard-not-apex",
+   "policy": "img-src *.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://example.com/a.png"
+   },
+   "expect": "blocked",
+   "spec": "host-part matching (asymmetric note)"
+  },
+  {
+   "id": "ip-never-matches-host",
+   "policy": "img-src 192.0.2.1",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://192.0.2.1/a.png"
+   },
+   "expect": "blocked",
+   "spec": "host-part matching (host must be a domain)"
+  },
+  {
+   "id": "star-http-only",
+   "policy": "img-src *",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "data:image/png;base64,AA=="
+   },
+   "expect": "blocked",
+   "spec": "Does url match expression ('*' and non-HTTP schemes)"
+  },
+  {
+   "id": "star-explicit-data",
+   "policy": "img-src * data:",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "data:image/png;base64,AA=="
+   },
+   "expect": "allowed",
+   "spec": "Does url match expression (note)"
+  },
+  {
+   "id": "schemeless-host-follows-page",
+   "policy": "script-src cdn.example.com",
+   "self": "http://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js"
+   },
+   "expect": "allowed",
+   "spec": "Does url match expression (schemeless upgrade)"
+  },
+  {
+   "id": "schemeless-host-no-downgrade",
+   "policy": "script-src cdn.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "http://cdn.example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Does url match expression (schemeless)"
+  },
+  {
+   "id": "self-upgrade-http-to-https",
+   "policy": "script-src 'self'",
+   "self": "http://example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://example.com/a.js"
+   },
+   "expect": "allowed",
+   "spec": "'self' matching (secure upgrade)"
+  },
+  {
+   "id": "self-no-downgrade",
+   "policy": "script-src 'self'",
+   "self": "https://example.com",
+   "request": {
+    "kind": "script",
+    "url": "http://example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "'self' matching"
+  },
+  {
+   "id": "self-ws-upgrade",
+   "policy": "connect-src 'self'",
+   "self": "http://example.com",
+   "request": {
+    "kind": "fetch",
+    "url": "wss://example.com/live"
+   },
+   "expect": "allowed",
+   "spec": "'self' matching (wss)"
+  },
+  {
+   "id": "self-blob-never",
+   "policy": "worker-src 'self'",
+   "self": "https://example.com",
+   "request": {
+    "kind": "worker",
+    "url": "blob:https://example.com/1234"
+   },
+   "expect": "blocked",
+   "spec": "'self' matching (blob)"
+  },
+  {
+   "id": "self-other-port",
+   "policy": "script-src 'self'",
+   "self": "https://example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://example.com:8443/a.js"
+   },
+   "expect": "blocked",
+   "spec": "'self' matching (ports)"
+  },
+  {
+   "id": "none-with-others",
+   "policy": "img-src 'none' https://example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://example.com/"
+   },
+   "expect": "allowed",
+   "spec": "Does url match source list ('none' note)"
+  },
+  {
+   "id": "none-alone",
+   "policy": "img-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://example.com/"
+   },
+   "expect": "blocked",
+   "spec": "Does url match source list"
+  },
+  {
+   "id": "empty-directive-is-none",
+   "policy": "img-src",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "image",
+    "url": "https://site.example.com/a.png"
+   },
+   "expect": "blocked",
+   "spec": "Does url match source list (empty list note)"
+  },
+  {
+   "id": "fallback-script-elem-first",
+   "policy": "default-src 'none'; script-src https://cdn.example.com; script-src-elem 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Get fetch directive fallback list (script-src-elem)"
+  },
+  {
+   "id": "fallback-script-src",
+   "policy": "default-src 'none'; script-src https://cdn.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js"
+   },
+   "expect": "allowed",
+   "spec": "Get fetch directive fallback list"
+  },
+  {
+   "id": "fallback-default",
+   "policy": "default-src https://cdn.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js"
+   },
+   "expect": "allowed",
+   "spec": "Get fetch directive fallback list"
+  },
+  {
+   "id": "fallback-none-present",
+   "policy": "img-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js"
+   },
+   "expect": "allowed",
+   "spec": "Should fetch directive execute (no directive applies)"
+  },
+  {
+   "id": "worker-child-before-script",
+   "policy": "child-src https://w.example.com; script-src 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "worker",
+    "url": "https://w.example.com/w.js"
+   },
+   "expect": "allowed",
+   "spec": "Get fetch directive fallback list (worker-src)"
+  },
+  {
+   "id": "worker-script-src-before-default",
+   "policy": "script-src 'self'; default-src https://w.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "worker",
+    "url": "https://w.example.com/w.js"
+   },
+   "expect": "blocked",
+   "spec": "Get fetch directive fallback list (worker-src)"
+  },
+  {
+   "id": "frame-child-src",
+   "policy": "child-src https://embed.example.net; default-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "iframe",
+    "url": "https://embed.example.net/v"
+   },
+   "expect": "allowed",
+   "spec": "Get fetch directive fallback list (frame-src)"
+  },
+  {
+   "id": "style-elem-fallback",
+   "policy": "style-src 'self'; default-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "style",
+    "url": "https://site.example.com/s.css"
+   },
+   "expect": "allowed",
+   "spec": "Get fetch directive fallback list (style-src-elem)"
+  },
+  {
+   "id": "style-nonce-external",
+   "policy": "style-src 'nonce-abc'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "style",
+    "url": "https://evil.example.net/s.css",
+    "nonce": "abc"
+   },
+   "expect": "allowed",
+   "spec": "style-src pre-request check (nonce)"
+  },
+  {
+   "id": "frame-ancestors-no-fallback",
+   "policy": "default-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "frame-ancestor",
+    "url": "https://evil.example.net/"
+   },
+   "expect": "allowed",
+   "spec": "frame-ancestors (no default-src fallback note)"
+  },
+  {
+   "id": "frame-ancestors-self",
+   "policy": "frame-ancestors 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "frame-ancestor",
+    "url": "https://evil.example.net/"
+   },
+   "expect": "blocked",
+   "spec": "frame-ancestors"
+  },
+  {
+   "id": "base-uri-no-fallback",
+   "policy": "default-src 'none'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "base",
+    "url": "https://evil.example.net/"
+   },
+   "expect": "allowed",
+   "spec": "base-uri has no fallback"
+  },
+  {
+   "id": "strict-dynamic-parser-inserted",
+   "policy": "script-src 'nonce-abc' 'strict-dynamic' https://cdn.example.com",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Script directives pre-request check ('strict-dynamic')"
+  },
+  {
+   "id": "strict-dynamic-not-parser-inserted",
+   "policy": "script-src 'nonce-abc' 'strict-dynamic'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js",
+    "parser_inserted": false
+   },
+   "expect": "allowed",
+   "spec": "Script directives pre-request check ('strict-dynamic')"
+  },
+  {
+   "id": "strict-dynamic-nonce",
+   "policy": "script-src 'nonce-abc' 'strict-dynamic'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://cdn.example.com/a.js",
+    "nonce": "abc"
+   },
+   "expect": "allowed",
+   "spec": "Script directives pre-request check (nonce first)"
+  },
+  {
+   "id": "strict-dynamic-ignores-self",
+   "policy": "script-src 'self' 'nonce-abc' 'strict-dynamic'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://site.example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Usage of 'strict-dynamic'"
+  },
+  {
+   "id": "integrity-hash-external",
+   "policy": "script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js",
+    "integrity": "sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI="
+   },
+   "expect": "allowed",
+   "spec": "Does integrity metadata match source list"
+  },
+  {
+   "id": "integrity-not-subset",
+   "policy": "script-src 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js",
+    "integrity": "sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI= sha384-zzz"
+   },
+   "expect": "blocked",
+   "spec": "Does integrity metadata match source list (subset)"
+  },
+  {
+   "id": "eval-blocked",
+   "policy": "script-src 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "eval"
+   },
+   "expect": "blocked",
+   "spec": "EnsureCSPDoesNotBlockStringCompilation"
+  },
+  {
+   "id": "eval-allowed",
+   "policy": "script-src 'self' 'unsafe-eval'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "eval"
+   },
+   "expect": "allowed",
+   "spec": "EnsureCSPDoesNotBlockStringCompilation"
+  },
+  {
+   "id": "eval-ignores-script-src-elem",
+   "policy": "script-src-elem 'unsafe-eval'; default-src 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "eval"
+   },
+   "expect": "blocked",
+   "spec": "EnsureCSPDoesNotBlockStringCompilation (script-src then default-src)"
+  },
+  {
+   "id": "duplicate-first-wins",
+   "policy": "script-src 'none'; script-src 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://site.example.com/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Parse a serialized CSP (duplicates ignored)"
+  },
+  {
+   "id": "directive-name-case",
+   "policy": "SCRIPT-SRC 'self'",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js"
+   },
+   "expect": "blocked",
+   "spec": "Parse a serialized CSP (ASCII lowercase)"
+  },
+  {
+   "id": "prefetch-default-src",
+   "policy": "default-src 'self'; script-src *",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "prefetch",
+    "url": "https://evil.example.net/p"
+   },
+   "expect": "blocked",
+   "spec": "Get the effective directive for request (prefetch)"
+  },
+  {
+   "id": "report-only-does-not-block",
+   "policy": "script-src *",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "script",
+    "url": "https://evil.example.net/a.js"
+   },
+   "expect": "allowed",
+   "spec": "Parse a response's CSPs (report disposition)",
+   "report_only": "script-src 'self'"
+  },
+  {
+   "id": "navigation-javascript-url",
+   "policy": "script-src 'unsafe-hashes' 'sha256-5KYv+PUboo5h+0+YAtGRPbwv5d/QxzHslP4YGnUaxRw='",
+   "self": "https://site.example.com",
+   "request": {
+    "kind": "navigation",
+    "source": "go()"
+   },
+   "expect": "allowed",
+   "spec": "Get the effective directive for inline checks (navigation)"
+  }
+ ]
+}

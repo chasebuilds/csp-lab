@@ -1,0 +1,19 @@
+@url https://shop.example.com/
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.example.net; img-src *
+Content-Security-Policy: script-src 'self' https://cdn.example.net/js/
+Strict-Transport-Security: max-age=86400; preload
+Referrer-Policy: no-referrer-when-downgrade
+Permissions-Policy: camera=*, geolocation=(self)
+Set-Cookie: __Host-sid=abc123; Secure; Path=/; Domain=shop.example.com
+Set-Cookie: cart=1; SameSite=None
+
+@url https://api.example.com/v1/cart
+HTTP/1.1 200 OK
+> Origin: https://evil.test
+> Cookie: sid=abc123
+Content-Type: application/json
+Access-Control-Allow-Origin: https://evil.test
+Access-Control-Allow-Credentials: true
+Cache-Control: max-age=300

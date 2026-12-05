@@ -1,0 +1,30 @@
+{
+ "seed": 4,
+ "sites": [
+  {
+   "file": "site00.har",
+   "host": "shop.s4.example.com",
+   "faults": [],
+   "expected": []
+  },
+  {
+   "file": "site01.har",
+   "host": "news.s4.example.net",
+   "faults": [],
+   "expected": []
+  },
+  {
+   "file": "site02.har",
+   "host": "portal.s4.test",
+   "faults": [
+    "referrer",
+    "report_only"
+   ],
+   "expected": [
+    "CSP-REPORT-ONLY",
+    "CSP-XFO-ONLY",
+    "REFERRER-UNSAFE"
+   ]
+  }
+ ]
+}

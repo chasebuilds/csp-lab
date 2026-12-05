@@ -1,0 +1,16 @@
+{
+  "_comment": "HEURISTIC list. Hosts that serve content chosen by many unrelated parties (public package CDNs, user file hosting) or that host script gadgets. Allowing one in script-src lets anyone who can publish there run script on your page. Entries are from general knowledge, not verified per host, and the list is deliberately small. The two example.net entries are synthetic fixtures used by the generator.",
+  "hosts": [
+    {"pattern": "cdn.jsdelivr.net", "reason": "public CDN that serves any published npm or GitHub package"},
+    {"pattern": "unpkg.com", "reason": "public CDN that serves any published npm package"},
+    {"pattern": "cdnjs.cloudflare.com", "reason": "large shared library CDN; old framework versions are known script gadgets"},
+    {"pattern": "ajax.googleapis.com", "reason": "hosts old AngularJS builds, a known CSP bypass gadget"},
+    {"pattern": "*.github.io", "reason": "anyone can publish pages and files"},
+    {"pattern": "raw.githubusercontent.com", "reason": "serves files from any public repository"},
+    {"pattern": "storage.googleapis.com", "reason": "shared cloud storage, any tenant can upload"},
+    {"pattern": "*.s3.amazonaws.com", "reason": "shared cloud storage, any tenant can upload"},
+    {"pattern": "*.blob.core.windows.net", "reason": "shared cloud storage, any tenant can upload"},
+    {"pattern": "jsonp.example.net", "reason": "synthetic fixture: JSONP endpoint with a caller-chosen callback"},
+    {"pattern": "uploads.example.net", "reason": "synthetic fixture: user upload host"}
+  ]
+}
